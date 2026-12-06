@@ -1,0 +1,32 @@
+{
+  "name": "smart-campus",
+  "version": "1.0.0",
+  "description": "AI & ML Powered Smart Campus Management Platform",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "cli": "node src/cli.js",
+    "seed": "node src/db/seed.js",
+    "test": "node tests/verify.js",
+    "ppt": "node scripts/generate_ppt.js"
+  },
+  "keywords": [
+    "smart-campus",
+    "machine-learning",
+    "gemini-ai",
+    "education",
+    "express",
+    "sqlite"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "pptxgenjs": "^3.12.0"
+  }
+}
