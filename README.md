@@ -50,24 +50,6 @@ The fallback engine allows the Copilot to provide responses without requiring an
 
 ---
 
-## 🛠️ Technology Stack
-
-| Layer | Technologies |
-|---|---|
-| Frontend | HTML5, CSS3, Vanilla JavaScript (ES6+) |
-| Backend | Node.js v22+, Express.js |
-| Authentication | JWT, bcryptjs |
-| Database | SQLite (`node:sqlite`, `DatabaseSync`) |
-| Database Migration | PostgreSQL / Supabase |
-| Machine Learning | Logistic Regression, Multiple Linear Regression |
-| Recommendation System | Cosine Similarity |
-| Anomaly Detection | Z-Score |
-| Generative AI | Gemini, OpenAI, Claude |
-| Visualization | SVG Charts |
-| Testing | Automated End-to-End Tests |
-
----
-
 ## 🏗️ System Architecture
 
 The application follows a **Layered Architecture** to maintain separation of concerns, modularity, and scalability.
