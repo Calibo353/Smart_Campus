@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
@@ -7,7 +8,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DEFAULT_DB_DIR = path.resolve(__dirname, '../../data');
 const DEFAULT_DB_PATH = process.env.VERCEL
-  ? '/tmp/smart_campus.db'
+  ? path.join(os.tmpdir(), 'smart_campus.db')
   : path.join(DEFAULT_DB_DIR, 'smart_campus.db');
 
 let dbInstance = null;

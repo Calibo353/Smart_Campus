@@ -119,6 +119,11 @@ async function loadAllData() {
 }
 
 async function handleLogin(email, password) {
+  const errEl = document.getElementById('login-error');
+  if (errEl) {
+    errEl.style.display = 'none';
+    errEl.textContent = '';
+  }
   try {
     const res = await apiRequest('/auth/login', {
       method: 'POST',
@@ -130,6 +135,10 @@ async function handleLogin(email, password) {
     toast(`Signed in as ${res.user.name} (${res.user.role})`);
     await loadAllData();
   } catch (err) {
+    if (errEl) {
+      errEl.textContent = err.message;
+      errEl.style.display = 'block';
+    }
     toast(err.message, 'error');
   }
 }
@@ -172,6 +181,7 @@ function renderAuth() {
         <div class="auth-card">
           <h2>Sign In to Smart Campus</h2>
           <p class="muted">Enter credentials or use a one-click role demo account below.</p>
+          <div id="login-error" style="display:none;margin-bottom:14px;padding:10px 12px;border-radius:8px;background:var(--danger-soft);color:var(--danger);border:1px solid #fecaca;font-size:0.86rem;"></div>
           <form id="login-form">
             <div class="form-group">
               <label>Campus Email</label>
