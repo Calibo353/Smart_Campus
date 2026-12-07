@@ -4,4 +4,7 @@ node_modules/
 .vscode/
 data/*.db
 .env
+.vercel
 *.log
+
+.vercel
