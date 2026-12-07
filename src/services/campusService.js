@@ -19,6 +19,9 @@ export const campusService = {
     if (userDao.findByEmail(email)) {
       throw Object.assign(new Error('Email already registered'), { status: 409 });
     }
+    if (studentDao.findByRollNumber(rollNumber)) {
+      throw Object.assign(new Error('Roll number already registered'), { status: 409 });
+    }
     const passwordHash = bcrypt.hashSync(password || 'campus123', 10);
     const user = userDao.create({
       name: `${firstName} ${lastName}`,

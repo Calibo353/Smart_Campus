@@ -196,9 +196,76 @@ try {
   assert.equal(reportRes.data.projectTitle, 'Smart Campus');
   assert.ok(reportRes.data.rows.length > 0);
 
-  console.log('11. Cleaning up created test student...');
+  console.log('11. Testing Create Account (/api/auth/register)...');
+  const regBlockedAdmin = await req('/api/auth/register', {
+    method: 'POST',
+    body: {
+      role: 'admin',
+      firstName: 'Hack',
+      lastName: 'Admin',
+      email: 'hack@smartcampus.edu',
+      department: 'CSE',
+      password: 'password123'
+    }
+  });
+  assert.equal(regBlockedAdmin.status, 403);
+
+  const regStudent = await req('/api/auth/register', {
+    method: 'POST',
+    body: {
+      role: 'student',
+      firstName: 'Neha',
+      lastName: 'Kapoor',
+      email: 'neha.kapoor@smartcampus.edu',
+      department: 'AI & DS',
+      year: 2,
+      rollNumber: '26AID101',
+      password: 'password123'
+    }
+  });
+  assert.equal(regStudent.status, 201);
+  assert.ok(regStudent.data.token);
+  assert.equal(regStudent.data.user.role, 'student');
+
+  const regDup = await req('/api/auth/register', {
+    method: 'POST',
+    body: {
+      role: 'student',
+      firstName: 'Neha',
+      lastName: 'Kapoor',
+      email: 'neha.kapoor@smartcampus.edu',
+      department: 'AI & DS',
+      year: 2,
+      rollNumber: '26AID102',
+      password: 'password123'
+    }
+  });
+  assert.equal(regDup.status, 409);
+
+  const regFaculty = await req('/api/auth/register', {
+    method: 'POST',
+    body: {
+      role: 'faculty',
+      firstName: 'Kavya',
+      lastName: 'Nair',
+      email: 'kavya.nair@smartcampus.edu',
+      department: 'IT',
+      designation: 'Assistant Professor',
+      password: 'password123'
+    }
+  });
+  assert.equal(regFaculty.status, 201);
+  assert.equal(regFaculty.data.user.role, 'faculty');
+  assert.ok(regFaculty.data.token);
+
+  console.log('12. Cleaning up created test students...');
   const delStu = await req(`/api/students/${newStudentId}`, { method: 'DELETE', token: adminToken });
   assert.equal(delStu.status, 200);
+  const delRegStu = await req(`/api/students/${regStudent.data.user.student.student_id}`, {
+    method: 'DELETE',
+    token: adminToken
+  });
+  assert.equal(delRegStu.status, 200);
 
   console.log('ALL VERIFICATION CHECKS PASSED SUCCESSFULLY!');
 } finally {
