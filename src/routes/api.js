@@ -46,6 +46,7 @@ router.get('/auth/me', requireAuth, (req, res) => {
 
 // Dashboard & Full ML Analytics
 router.get('/dashboard', requireAuth, (req, res) => {
+  authService.getUserProfile(req.user);
   const data = analyticsService.runFullMlPipeline();
   res.json(data);
 });
@@ -57,6 +58,7 @@ router.get('/students', requireAuth, (_req, res) => {
 });
 
 router.get('/students/:id', requireAuth, (req, res) => {
+  authService.getUserProfile(req.user);
   const pipeline = analyticsService.runFullMlPipeline();
   const student = pipeline.students.find((s) => s.student_id === Number(req.params.id));
   if (!student) return res.status(404).json({ error: 'Student not found' });
@@ -115,9 +117,22 @@ router.get('/courses/:id/students', requireAuth, (req, res) => {
   res.json({ students: courseDao.getEnrolledStudents(Number(req.params.id)) });
 });
 
-router.post('/enrollments', requireAuth, requireRole('admin', 'faculty'), (req, res) => {
-  const enrollment = courseDao.enrollStudent(Number(req.body.studentId), Number(req.body.courseId));
-  res.status(201).json({ enrollment });
+router.post('/enrollments', requireAuth, (req, res, next) => {
+  try {
+    const profile = authService.getUserProfile(req.user);
+    const isStaff = ['admin', 'faculty'].includes(req.user.role);
+    const targetStudentId = isStaff ? Number(req.body.studentId) : profile.student?.student_id;
+    if (!targetStudentId || !req.body.courseId) {
+      return res.status(400).json({ error: 'studentId and courseId are required' });
+    }
+    if (!isStaff && req.body.studentId && Number(req.body.studentId) !== profile.student?.student_id) {
+      return res.status(403).json({ error: 'Students can only enroll themselves' });
+    }
+    const enrollment = courseDao.enrollStudent(targetStudentId, Number(req.body.courseId));
+    res.status(201).json({ enrollment });
+  } catch (err) {
+    next(err);
+  }
 });
 
 // Attendance
@@ -189,8 +204,10 @@ router.get('/resources', requireAuth, (req, res) => {
   const resources = resourceDao.findAll();
   const profile = authService.getUserProfile(req.user);
   const bookings =
-    req.user.role === 'student' && profile.student
-      ? resourceDao.findBookings(profile.student.student_id)
+    req.user.role === 'student'
+      ? profile.student
+        ? resourceDao.findBookings(profile.student.student_id)
+        : []
       : resourceDao.findBookings();
   res.json({ resources, bookings });
 });
@@ -206,7 +223,9 @@ router.post('/resources', requireAuth, requireRole('admin', 'faculty'), (req, re
 router.post('/bookings', requireAuth, (req, res, next) => {
   try {
     const profile = authService.getUserProfile(req.user);
-    const studentId = req.body.studentId || profile.student?.student_id;
+    const studentId = req.user.role === 'student'
+      ? profile.student?.student_id
+      : (req.body.studentId || profile.student?.student_id);
     if (!studentId) {
       return res.status(400).json({ error: 'Please select a student for this booking.' });
     }
@@ -227,8 +246,10 @@ router.get('/orders', requireAuth, (req, res) => {
   const catalog = orderDao.findCatalog();
   const profile = authService.getUserProfile(req.user);
   const orders =
-    req.user.role === 'student' && profile.student
-      ? orderDao.findOrders(profile.student.student_id)
+    req.user.role === 'student'
+      ? profile.student
+        ? orderDao.findOrders(profile.student.student_id)
+        : []
       : orderDao.findOrders();
   res.json({ catalog, orders });
 });
@@ -236,7 +257,9 @@ router.get('/orders', requireAuth, (req, res) => {
 router.post('/orders', requireAuth, (req, res, next) => {
   try {
     const profile = authService.getUserProfile(req.user);
-    const studentId = req.body.studentId || profile.student?.student_id;
+    const studentId = req.user.role === 'student'
+      ? profile.student?.student_id
+      : (req.body.studentId || profile.student?.student_id);
     if (!studentId) {
       return res.status(400).json({ error: 'Please select a student for this order.' });
     }
@@ -274,6 +297,7 @@ router.get('/reports/:type', requireAuth, (req, res) => {
 
 // Notifications
 router.get('/notifications', requireAuth, (req, res) => {
+  authService.getUserProfile(req.user);
   res.json({ notifications: notificationDao.findForUser(req.user) });
 });
 

@@ -66,6 +66,11 @@ function isStaffOrAdmin() {
 async function loadAllData() {
   if (!state.session) return;
   try {
+    const meRes = await apiRequest('/auth/me');
+    if (meRes?.user) {
+      state.session.user = meRes.user;
+      setStoredSession(state.session.token, meRes.user);
+    }
     const [dash, coursesRes, staffRes, attRes, examsRes, resultsRes, resData, ordersData, notifRes] = await Promise.all([
       apiRequest('/dashboard'),
       apiRequest('/courses'),
@@ -133,6 +138,8 @@ async function handleLogin(email, password) {
     });
     setStoredSession(res.token, res.user);
     state.session = { token: res.token, user: res.user };
+    state.selectedStudentId = res.user.student?.student_id || null;
+    state.activeReport = null;
     state.tab = 'dashboard';
     toast(`Signed in as ${res.user.name} (${res.user.role})`);
     await loadAllData();
@@ -167,6 +174,8 @@ async function handleRegister(payload) {
     });
     setStoredSession(res.token, res.user);
     state.session = { token: res.token, user: res.user };
+    state.selectedStudentId = res.user.student?.student_id || null;
+    state.activeReport = null;
     state.authMode = 'login';
     state.tab = 'dashboard';
     toast(`Account created! Welcome, ${res.user.name}`);
@@ -624,6 +633,9 @@ function renderStudentsTab() {
 
 function renderCoursesTab() {
   const students = state.dashboard?.students || [];
+  const enrolledIds = new Set(state.studentCourses.map((c) => c.course_id));
+  const availableCourses = state.courses.filter((c) => !enrolledIds.has(c.course_id));
+
   return `
     <div class="grid-2">
       <div class="card">
@@ -656,7 +668,7 @@ function renderCoursesTab() {
 
       <div class="card">
         <div class="card-header">
-          <h3>Enroll Student in Course</h3>
+          <h3>${isStaffOrAdmin() ? 'Enroll Student in Course' : `My Enrolled Courses (${state.studentCourses.length})`}</h3>
         </div>
         ${
           isStaffOrAdmin()
@@ -677,7 +689,42 @@ function renderCoursesTab() {
             <button class="btn btn-primary" type="submit">Enroll Student</button>
           </form>
         `
-            : '<p class="muted">Course enrollment management is restricted to Faculty &amp; Administrators.</p>'
+            : `
+          <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
+            ${
+              state.studentCourses.length
+                ? state.studentCourses
+                    .map(
+                      (c) => `
+                  <div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-alt);" class="row-between">
+                    <div>
+                      <strong>${esc(c.course_code)} — ${esc(c.course_name)}</strong>
+                      <div class="muted" style="font-size:0.8rem;">Faculty: ${esc(c.faculty_name || 'TBA')} · ${c.credits} Credits</div>
+                    </div>
+                    <span class="badge ${c.course_attendance_pct >= 75 ? 'badge-success' : 'badge-danger'}">${c.course_attendance_pct}% Att</span>
+                  </div>
+                `
+                    )
+                    .join('')
+                : '<p class="muted">You are not enrolled in any courses yet. Enroll below!</p>'
+            }
+          </div>
+          ${
+            availableCourses.length
+              ? `
+            <form id="enroll-form">
+              <div class="form-group">
+                <label>Self-Enroll in Another Course</label>
+                <select name="courseId" required>
+                  ${availableCourses.map((c) => `<option value="${c.course_id}">${esc(c.course_code)} — ${esc(c.course_name)}</option>`).join('')}
+                </select>
+              </div>
+              <button class="btn btn-primary" type="submit">Enroll in Course</button>
+            </form>
+          `
+              : '<span class="badge badge-success">Enrolled in all available courses!</span>'
+          }
+        `
         }
       </div>
     </div>
@@ -702,9 +749,11 @@ function renderAttendanceTab() {
           <span class="badge badge-ai">+10 Engagement XP per Check-In</span>
         </div>
         <div class="grid-3" style="margin-bottom:0;">
-          ${state.studentCourses
-            .map(
-              (c) => `
+          ${
+            state.studentCourses.length
+              ? state.studentCourses
+                  .map(
+                    (c) => `
             <div style="border:1px solid var(--border);border-radius:12px;padding:14px;background:var(--surface-alt);">
               <div class="row-between" style="margin-bottom:6px;">
                 <strong>${esc(c.course_code)}</strong>
@@ -715,8 +764,10 @@ function renderAttendanceTab() {
               <button class="btn btn-primary btn-sm" data-checkin-course="${c.course_id}" style="width:100%;">Mark Today Present (${esc(today)})</button>
             </div>
           `
-            )
-            .join('')}
+                  )
+                  .join('')
+              : `<p class="muted">No enrolled courses found yet. Go to <strong>Courses &amp; Enrollments</strong> to enroll in your classes.</p>`
+          }
         </div>
       </div>
     `
@@ -784,6 +835,12 @@ function renderAttendanceTab() {
 
 function renderExamsTab() {
   const students = state.dashboard?.students || [];
+  const myStudentId = state.session?.user?.student?.student_id;
+  const myStudentObj = myStudentId ? students.find((s) => s.student_id === myStudentId) : null;
+  const visibleResults = myStudentId
+    ? state.results.filter((r) => r.student_id === myStudentId)
+    : state.results;
+
   return `
     <div class="grid-2">
       <div class="card">
@@ -815,7 +872,7 @@ function renderExamsTab() {
 
       <div class="card">
         <div class="card-header">
-          <h3>Record / Update Student Marks</h3>
+          <h3>${isStaffOrAdmin() ? 'Record / Update Student Marks' : 'My Academic Performance & ML Forecast'}</h3>
         </div>
         ${
           isStaffOrAdmin()
@@ -840,35 +897,59 @@ function renderExamsTab() {
             <button class="btn btn-primary" type="submit">Save Result &amp; Recompute Grade</button>
           </form>
         `
-            : '<p class="muted">Exam grading is restricted to Faculty &amp; Administrators.</p>'
+            : myStudentObj
+            ? `
+          <div class="grid-2" style="margin-bottom:12px;">
+            <div style="padding:14px;border-radius:12px;background:var(--surface-alt);border:1px solid var(--border);">
+              <div class="muted">Current Exam Avg</div>
+              <div style="font-size:1.55rem;font-weight:800;">${myStudentObj.avg_score_pct}%</div>
+              <small class="muted">${visibleResults.length} graded exams</small>
+            </div>
+            <div style="padding:14px;border-radius:12px;background:var(--surface-alt);border:1px solid var(--border);">
+              <div class="muted">ML Predicted Next</div>
+              <div style="font-size:1.55rem;font-weight:800;color:var(--primary);">${myStudentObj.ml.predictedScore}/100</div>
+              <span class="badge badge-success">Projected Grade ${esc(myStudentObj.ml.predictedGrade)}</span>
+            </div>
+          </div>
+          <div style="padding:12px 14px;border-radius:10px;background:var(--primary-soft);font-size:0.86rem;">
+            <strong>Attendance:</strong> ${myStudentObj.attendance_pct}% ·
+            <strong>Risk Tier:</strong> ${esc(myStudentObj.ml.riskTier)} (${myStudentObj.ml.riskProbability}%) ·
+            <strong>XP:</strong> ${myStudentObj.xp_points}
+          </div>
+        `
+            : '<p class="muted">Your academic performance summary will appear once exams are graded.</p>'
         }
       </div>
     </div>
 
     <div class="card">
-      <div class="card-header"><h3>Student Exam Results (${state.results.length})</h3></div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Student</th><th>Roll No</th><th>Course</th><th>Exam</th><th>Marks</th><th>Grade</th></tr></thead>
-          <tbody>
-            ${state.results
-              .slice(0, 50)
-              .map(
-                (r) => `
-              <tr>
-                <td><strong>${esc(r.student_name)}</strong></td>
-                <td>${esc(r.roll_number)}</td>
-                <td>${esc(r.course_code)}</td>
-                <td>${esc(r.exam_name)}</td>
-                <td>${r.marks_obtained} / ${r.total_marks}</td>
-                <td><span class="badge ${r.grade === 'F' ? 'badge-danger' : 'badge-success'}">${esc(r.grade)}</span></td>
-              </tr>
-            `
-              )
-              .join('')}
-          </tbody>
-        </table>
-      </div>
+      <div class="card-header"><h3>${myStudentId ? 'My Exam Results' : 'Student Exam Results'} (${visibleResults.length})</h3></div>
+      ${
+        visibleResults.length
+          ? `<div class="table-wrap">
+              <table>
+                <thead><tr><th>Student</th><th>Roll No</th><th>Course</th><th>Exam</th><th>Marks</th><th>Grade</th></tr></thead>
+                <tbody>
+                  ${visibleResults
+                    .slice(0, 50)
+                    .map(
+                      (r) => `
+                    <tr>
+                      <td><strong>${esc(r.student_name)}</strong></td>
+                      <td>${esc(r.roll_number)}</td>
+                      <td>${esc(r.course_code)}</td>
+                      <td>${esc(r.exam_name)}</td>
+                      <td>${r.marks_obtained} / ${r.total_marks}</td>
+                      <td><span class="badge ${r.grade === 'F' ? 'badge-danger' : 'badge-success'}">${esc(r.grade)}</span></td>
+                    </tr>
+                  `
+                    )
+                    .join('')}
+                </tbody>
+              </table>
+            </div>`
+          : '<p class="muted">No exam results recorded yet.</p>'
+      }
     </div>
   `;
 }
@@ -1368,68 +1449,69 @@ function renderReportsTab() {
 }
 
 function renderNotificationsTab() {
+  const feedHtml = `
+    <div class="card">
+      <div class="card-header">
+        <h3>Campus Notifications &amp; Alerts (${state.notifications.length})</h3>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        ${state.notifications
+          .map(
+            (n) => `
+          <div style="padding:12px 14px;border:1px solid var(--border);border-radius:10px;background:${n.is_read ? '#fff' : '#f8fafc'};">
+            <div class="row-between">
+              <div>
+                <span class="badge badge-${n.type === 'warning' ? 'warning' : n.type === 'success' ? 'success' : 'info'}">${esc(n.recipient_role)}</span>
+                <strong style="margin-left:6px;">${esc(n.title)}</strong>
+              </div>
+              ${!n.is_read ? `<button class="btn btn-outline btn-sm" data-read-notif="${n.notification_id}">Mark Read</button>` : '<small class="muted">Read</small>'}
+            </div>
+            <p style="margin:6px 0 4px;font-size:0.88rem;">${esc(n.message)}</p>
+            <small class="muted">${esc(n.created_at)}</small>
+          </div>
+        `
+          )
+          .join('')}
+      </div>
+    </div>
+  `;
+
+  if (!isStaffOrAdmin()) {
+    return feedHtml;
+  }
+
   return `
     <div class="grid-2">
-      <div class="card">
-        <div class="card-header">
-          <h3>Campus Notifications &amp; Alerts (${state.notifications.length})</h3>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:10px;">
-          ${state.notifications
-            .map(
-              (n) => `
-            <div style="padding:12px 14px;border:1px solid var(--border);border-radius:10px;background:${n.is_read ? '#fff' : '#f8fafc'};">
-              <div class="row-between">
-                <div>
-                  <span class="badge badge-${n.type === 'warning' ? 'warning' : n.type === 'success' ? 'success' : 'info'}">${esc(n.recipient_role)}</span>
-                  <strong style="margin-left:6px;">${esc(n.title)}</strong>
-                </div>
-                ${!n.is_read ? `<button class="btn btn-outline btn-sm" data-read-notif="${n.notification_id}">Mark Read</button>` : '<small class="muted">Read</small>'}
-              </div>
-              <p style="margin:6px 0 4px;font-size:0.88rem;">${esc(n.message)}</p>
-              <small class="muted">${esc(n.created_at)}</small>
-            </div>
-          `
-            )
-            .join('')}
-        </div>
-      </div>
-
+      ${feedHtml}
       <div class="card">
         <div class="card-header"><h3>Broadcast Campus Notification</h3></div>
-        ${
-          isStaffOrAdmin()
-            ? `
-          <form id="notif-form">
-            <div class="form-group">
-              <label>Audience</label>
-              <select name="recipientRole">
-                <option value="all">All Campus Users</option>
-                <option value="student">Students Only</option>
-                <option value="faculty">Faculty Only</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>Alert Type</label>
-              <select name="type">
-                <option value="info">Announcement (Info)</option>
-                <option value="warning">Early Warning</option>
-                <option value="success">Achievement / Event</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>Title</label>
-              <input class="input" name="title" placeholder="e.g., AI Hackathon Registrations Open" required />
-            </div>
-            <div class="form-group">
-              <label>Message</label>
-              <textarea name="message" rows="4" placeholder="Write the campus announcement..." required></textarea>
-            </div>
-            <button class="btn btn-primary" type="submit">Send Notification</button>
-          </form>
-        `
-            : '<p class="muted">Only Faculty and Administrators can broadcast campus-wide notifications.</p>'
-        }
+        <form id="notif-form">
+          <div class="form-group">
+            <label>Audience</label>
+            <select name="recipientRole">
+              <option value="all">All Campus Users</option>
+              <option value="student">Students Only</option>
+              <option value="faculty">Faculty Only</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Alert Type</label>
+            <select name="type">
+              <option value="info">Announcement (Info)</option>
+              <option value="warning">Early Warning</option>
+              <option value="success">Achievement / Event</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Title</label>
+            <input class="input" name="title" placeholder="e.g., AI Hackathon Registrations Open" required />
+          </div>
+          <div class="form-group">
+            <label>Message</label>
+            <textarea name="message" rows="4" placeholder="Write the campus announcement..." required></textarea>
+          </div>
+          <button class="btn btn-primary" type="submit">Send Notification</button>
+        </form>
       </div>
     </div>
   `;
@@ -1721,6 +1803,9 @@ function bindEvents() {
   document.getElementById('btn-logout')?.addEventListener('click', () => {
     clearStoredSession();
     state.session = null;
+    state.selectedStudentId = null;
+    state.studentCourses = [];
+    state.activeReport = null;
     render();
   });
 

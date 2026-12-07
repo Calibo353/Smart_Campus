@@ -258,6 +258,25 @@ try {
   assert.equal(regFaculty.data.user.role, 'faculty');
   assert.ok(regFaculty.data.token);
 
+  // Student self-enrollment & strict order/booking scoping
+  const selfEnroll = await req('/api/enrollments', {
+    method: 'POST',
+    token: regStudent.data.token,
+    body: { courseId: 4 }
+  });
+  assert.equal(selfEnroll.status, 201);
+
+  const otherEnroll = await req('/api/enrollments', {
+    method: 'POST',
+    token: regStudent.data.token,
+    body: { studentId: 1, courseId: 4 }
+  });
+  assert.equal(otherEnroll.status, 403);
+
+  const newStuOrders = await req('/api/orders', { token: regStudent.data.token });
+  assert.equal(newStuOrders.status, 200);
+  assert.equal(newStuOrders.data.orders.length, 0);
+
   console.log('12. Cleaning up created test students...');
   const delStu = await req(`/api/students/${newStudentId}`, { method: 'DELETE', token: adminToken });
   assert.equal(delStu.status, 200);

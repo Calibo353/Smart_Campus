@@ -7,12 +7,10 @@ if (isProd && !process.env.JWT_SECRET) {
 
 export const JWT_SECRET = process.env.JWT_SECRET || 'smart-campus-dev-secret-change-in-prod';
 
-export function signToken(user) {
-  return jwt.sign(
-    { user_id: user.user_id, email: user.email, role: user.role, name: user.name },
-    JWT_SECRET,
-    { expiresIn: '24h' }
-  );
+export function signToken(user, meta = null) {
+  const payload = { user_id: user.user_id, email: user.email, role: user.role, name: user.name };
+  if (meta) payload.meta = meta;
+  return jwt.sign(payload, JWT_SECRET, { expiresIn: '24h' });
 }
 
 export function requireAuth(req, res, next) {
