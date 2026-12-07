@@ -43,6 +43,24 @@ export function createApp() {
   return app;
 }
 
+let cachedApp = null;
+export function getOrCreateApp() {
+  if (!cachedApp) {
+    cachedApp = createApp();
+  }
+  return cachedApp;
+}
+
+export default function handler(req, res) {
+  try {
+    const app = getOrCreateApp();
+    return app(req, res);
+  } catch (err) {
+    console.error('Smart Campus serverless error:', err);
+    res.status(500).json({ error: err.message || 'Server initialization failed' });
+  }
+}
+
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(__filename);
 if (isMain) {
   const port = Number(process.env.PORT || 3000);
