@@ -1,278 +1,274 @@
-# Smart Campus — AI & ML Powered Campus Management Platform
+# 🎓 Smart Campus – AI & ML Powered Campus Management Platform
 
-A comprehensive full-stack web application and CLI platform built with a **Layered Architecture (`Controller -> Service -> DAO -> Database`)**, integrating **4 live Machine Learning models**, **Gamified Student Engagement**, **Campus Facility Bookings**, **Order Management & Payments**, **Institutional Reporting**, and a **Multi-Model Generative AI Campus Copilot** (Google Gemini, OpenAI ChatGPT, Anthropic Claude + Built-in ML-Grounded Fallback).
+An intelligent, full-stack campus management platform that integrates **Machine Learning, Generative AI, and data-driven analytics** to simplify academic management and improve student outcomes.
 
----
-
-## Table of Contents
-
-- [Overview & Problem Statement](#overview--problem-statement)
-- [Key Features & Modules](#key-features--modules)
-- [Role-Based Capabilities](#role-based-capabilities)
-- [System Architecture](#system-architecture)
-- [Machine Learning & AI Engines](#machine-learning--ai-engines)
-- [Database Schema (14 Tables)](#database-schema-14-tables)
-- [Project Structure](#project-structure)
-- [Technology Stack](#technology-stack)
-- [Getting Started](#getting-started)
-- [Environment Configuration](#environment-configuration)
-- [Demo Accounts](#demo-accounts)
-- [REST API Reference](#rest-api-reference)
-- [Verification & Presentation Generation](#verification--presentation-generation)
-- [Scope & Future Enhancements](#scope--future-enhancements)
+Smart Campus provides role-based access for Admins, Faculty, and Students, with intelligent features such as attendance-risk prediction, academic performance forecasting, personalized study recommendations, anomaly detection, and an AI-powered Campus Copilot.
 
 ---
 
-## Overview & Problem Statement
+## 🚀 Key Features
 
-Traditional educational campuses often depend on manual attendance registers, fragmented spreadsheets, and static notice boards. This leads to delayed updates, human errors, low student visibility, and reactive intervention only after academic performance drops.
+### 1. Role-Based Authentication
+- Secure login and authentication using JWT.
+- Password hashing with bcryptjs.
+- Separate dashboards for Admin, Faculty, and Students.
+- Role-based access control.
 
-**Smart Campus** unifies daily academic and administrative workflows into a real-time digital platform that automates tracking, predicts attendance and exam risks early, personalizes learning recommendations, and turns engagement into measurable XP progress.
+### 2. Machine Learning Integration
 
----
+| ML Model | Algorithm | Purpose |
+|---|---|---|
+| Attendance Risk Prediction | Logistic Regression | Identifies students at risk due to low attendance |
+| Performance Prediction | Multiple Linear Regression | Predicts examination scores based on academic factors |
+| Study Recommendations | Cosine Similarity | Recommends relevant study resources |
+| Anomaly Detection | Z-Score | Detects unusual attendance and grade patterns |
 
-## Key Features & Modules
+### 3. AI Campus Copilot
+An intelligent AI assistant that helps users understand campus-related information and academic insights.
 
-1. **Executive Analytics Dashboard**
-   - Real-time KPI cards (Total Enrolled Students, Mean Campus Attendance, Mean Exam Performance, ML High-Risk Alerts).
-   - Zero-dependency responsive SVG charts: Campus Attendance Trend, ML Risk Classification Donut, and Department Performance Bar Chart.
-   - Gamified Student XP Leaderboard and Z-Score Anomaly Early-Warning Watchlist.
+**Supported AI Providers:**
+- Google Gemini (Gemini 2.5 Flash / Pro)
+- OpenAI ChatGPT
+- Anthropic Claude
+- Built-in ML-grounded fallback engine
 
-2. **Students, Faculty & Course Management**
-   - Full CRUD directory for students and faculty with instant search filtering.
-   - Modal **ML Student Profile** showing enrolled courses, recent exam results, predicted next score/grade, and personalized resource recommendations.
-   - Course catalog creation and student-course enrollment management.
+The fallback engine allows the Copilot to provide responses without requiring an external LLM API key.
 
-3. **Attendance Tracker & Student Self Check-In**
-   - **Faculty/Admin:** Load enrolled course rosters by date, mark `Present` / `Late` / `Absent` in bulk, award `+10 XP` per present mark, and automatically trigger ML high-risk alerts.
-   - **Students:** View personal course-wise attendance percentages (with 75% threshold indicators), use one-click **Student Self Check-In** (`+10 XP`), and inspect their attendance ledger.
+### 4. Interactive Dashboard
+- Student academic performance overview.
+- Attendance analytics.
+- ML-based risk insights.
+- Visual reports and statistics.
+- Responsive SVG-based charts.
 
-4. **Exams & Automated Grading**
-   - Schedule Mid-Term, Lab, or Final exams per course.
-   - Record student marks with automatic grade calculation (`O`, `A+`, `A`, `B+`, `B`, `C`, `F`) and XP bonuses (`+35 XP` for `>= 80%`, `+15 XP` for `>= 60%`).
-
-5. **Resources & Smart Facility Bookings**
-   - Publish and access department study materials and lab packs.
-   - Reserve bookable campus facilities (GPU Innovation Lab, Smart Auditorium, Robotics Studio) with time-slot selection, automated fee handling, `TXN-SC-...` payment references, and `+25 XP`.
-
-6. **Campus Orders & Payments**
-   - Interactive Campus Store catalog (Lab Kits, Printed Manuals, Canteen Combos, Maker Tokens, Workshop Passes, Thesis Printing) with real-time stock tracking.
-   - Checkout with payment methods (`UPI`, `Campus Wallet`, `Card`), generated `TXN-SC-ORD...` receipts, engagement XP rewards (`+15 XP` / `+50 XP`), and Admin/Faculty order status workflow (`Placed` -> `Preparing` -> `Ready` -> `Completed` / `Cancelled`).
-
-7. **Reports Center**
-   - Generate structured reports for **Executive ML Risk & Intervention**, **Attendance Compliance**, **Academic Exams & Grades**, and **Bookings, Orders & Payments Ledger**.
-   - Supports instant in-browser preview, **CSV Export**, and **Print / Save PDF** formatting.
-
-8. **ML Lab & What-If Simulator**
-   - Interactive sliders (`Attendance %`, `Recent 5-Session %`, `Exam Average %`, `Engagement XP`) that call the trained regression models in real time to simulate risk probability and predicted grades.
-   - Cosine-Similarity recommender displaying matched study resources and gamified XP quests per student.
-
-9. **AI Campus Copilot & Notifications**
-   - Natural-language AI assistant for personalized study roadmaps, at-risk student diagnostics, faculty alert drafting, and executive campus summaries.
-   - Role-targeted notification center with unread badges and broadcast publishing.
+### 5. Academic Insights
+- Attendance monitoring.
+- Student performance analysis.
+- Risk identification.
+- Personalized study recommendations.
+- Statistical anomaly detection.
 
 ---
 
-## Role-Based Capabilities
+## 🏗️ System Architecture
 
-| Capability | Student | Faculty | Admin |
-| :--- | :---: | :---: | :---: |
-| View Executive Dashboard & ML Insights | Yes | Yes | Yes |
-| Student Self Check-In (`+10 XP`) & Personal Ledger | Yes | — | — |
-| Bulk Course Attendance Marking & ML Alerts | — | Yes | Yes |
-| Manage Students, Courses & Enrollments | View Only | Yes | Yes |
-| Manage Faculty / Staff Accounts | View Only | View Only | Yes |
-| Schedule Exams & Record / Update Marks | View Only | Yes | Yes |
-| Book Smart Labs & Place Campus Store Orders | Yes | Yes | Yes |
-| Update Order Fulfillment Status | — | Yes | Yes |
-| Generate CSV & Printable Reports | Personal Scope | Full Scope | Full Scope |
-| Broadcast Campus Notifications | Read / Mark Read | Yes | Yes |
-
----
-
-## System Architecture
-
-Smart Campus follows a strict multi-tier layered architecture separating presentation, routing, business rules, ML/AI computation, data access, and relational storage:
+The application follows a **Layered Architecture** to maintain separation of concerns, modularity, and scalability.
 
 ```text
-User (Web SPA or CLI)
-        │
-        ▼
-Controller Layer        (src/routes/api.js, src/middleware/auth.js, src/cli.js)
-        │
-        ▼
-Service & ML/AI Layer   (src/services/*, src/ml/*)
-        │
-        ▼
-DAO Layer               (src/dao/* — 10 parameterized SQL Data Access Objects)
-        │
-        ▼
-Relational Database     (SQLite via node:sqlite + Supabase PostgreSQL Schema)
+             FRONTEND
+       HTML | CSS | JavaScript
+                  |
+                  v
+          CONTROLLER LAYER
+       Handles HTTP Requests
+                  |
+                  v
+           SERVICE LAYER
+       Business Logic & AI/ML
+                  |
+                  v
+             DAO LAYER
+        Database Operations
+                  |
+                  v
+             DATABASE
+          SQLite / Supabase
 ```
 
----
+### Architecture Responsibilities
 
-## Machine Learning & AI Engines
-
-All ML models train directly on live relational cohort data in milliseconds with zero external Python runtime dependencies:
-
-| Engine | File | Algorithm & Purpose |
-| :--- | :--- | :--- |
-| **Attendance Risk Classifier** | `src/ml/attendanceRiskModel.js` | Sigmoid Logistic Regression trained via Batch Gradient Descent (600 epochs, L2 regularization) predicting dropout/detention risk (`Low`, `Moderate`, `High`). |
-| **Performance Forecaster** | `src/ml/performancePredictor.js` | Multiple Linear Regression via Gradient Descent (800 epochs) forecasting next exam score, letter grade, confidence interval (`±MAE`), and `R²` score. |
-| **Resource & Quest Recommender** | `src/ml/recommenderEngine.js` | Multi-dimensional Cosine Similarity ranking study packs/facilities by department, academic need, and engagement signals, paired with weak-course alerts and XP quests. |
-| **Anomaly Detector** | `src/ml/anomalyDetector.js` | Cohort Z-Score statistical outlier detection (`attendanceZ <= -1.15`, `scoreZ <= -1.20`) plus rolling 5-session drop detection (`>= 10%` drop). |
-| **Generative AI Copilot** | `src/ml/aiService.js` | Multi-provider LLM adapter supporting **Google Gemini** (`gemini-2.5-flash` / `gemini-2.5-pro`), **Anthropic Claude**, and **OpenAI ChatGPT**, plus a built-in **ML-Grounded Fallback Engine** for 100% offline reliability. |
+- **Controller:** Handles API requests and responses.
+- **Service:** Implements business logic and coordinates ML/AI operations.
+- **DAO:** Manages database queries and data access.
+- **Database:** Stores student, faculty, attendance, and academic records.
+- **ML Layer:** Generates predictions, recommendations, and anomaly insights.
+- **AI Layer:** Provides intelligent responses through external LLMs or the local fallback engine.
 
 ---
 
-## Database Schema (14 Tables)
+## 🧠 Machine Learning Modules
 
-Defined in `src/db/database.js` (SQLite) and mirrored for cloud PostgreSQL in `src/db/supabase_schema.sql`:
+### Attendance Risk Classifier
+Uses Logistic Regression to classify students based on attendance-related risk factors.
 
-- **Identity & Academics:** `users`, `students`, `staff`, `courses`, `enrollments`
-- **Tracking & Assessments:** `attendance`, `exams`, `results`
-- **Facilities, Store & Payments:** `resources`, `bookings`, `campus_items`, `orders`
-- **Engagement & Telemetry:** `notifications`, `ai_logs`
+### Exam Performance Predictor
+Uses Multiple Linear Regression to estimate examination scores based on academic performance indicators.
+
+### Resource Recommendation Engine
+Uses Cosine Similarity to identify and recommend relevant learning resources based on student interests and academic needs.
+
+### Anomaly Detection
+Uses Z-Score statistical analysis to identify unusual patterns in attendance and academic grades.
 
 ---
 
-## Project Structure
+## 📂 Project Structure
 
 ```text
-smart-campus/
-├── public/
-│   ├── index.html                 # SPA entry point
-│   ├── css/styles.css             # Responsive layout, cards, badges & @media print rules
-│   └── js/
-│       ├── api.js                 # Fetch client + JWT localStorage session helpers
-│       ├── app.js                 # Full SPA views, forms, modals & event bindings
-│       └── charts.js              # Zero-dependency SVG charts (Trend, Donut, Bar)
+Smart-Campus/
+│
 ├── src/
-│   ├── server.js                  # Express app factory & HTTP server
-│   ├── cli.js                     # Interactive CLI interface
-│   ├── middleware/auth.js         # JWT verification & RBAC middleware
-│   ├── routes/api.js              # REST API controller endpoints
+│   ├── controllers/
 │   ├── services/
-│   │   ├── authService.js         # Login, hashing & user profile hydration
-│   │   ├── campusService.js       # Academic, order, check-in & report business logic
-│   │   └── analyticsService.js    # Orchestrates ML training, simulation & recommendations
-│   ├── dao/                       # 10 Data Access Objects (user, student, staff, course, attendance, exam, resource, order, notification, aiLog)
+│   ├── dao/
 │   ├── db/
-│   │   ├── database.js            # SQLite DatabaseSync connection & 14-table DDL
-│   │   ├── seed.js                # Idempotent sample cohort, courses, catalog & orders
-│   │   └── supabase_schema.sql    # PostgreSQL / Supabase compatible schema
-│   └── ml/                        # 4 ML models + Multi-LLM AI Copilot service
-├── scripts/
-│   └── generate_ppt.js            # Generates Smart_Campus_AI_ML_Presentation.pptx
-├── tests/
-│   └── verify.js                  # 11-step automated end-to-end verification suite
-├── .env.example                   # Environment template
+│   │   └── supabase_schema.sql
+│   │
+│   ├── ml/
+│   │   ├── attendanceRiskModel.js
+│   │   ├── performancePredictor.js
+│   │   ├── recommenderEngine.js
+│   │   ├── anomalyDetector.js
+│   │   └── aiService.js
+│   │
+│   └── ...
+│
+├── public/
+│   ├── HTML files
+│   ├── CSS files
+│   ├── JavaScript files
+│   └── ...
+│
+├── .env.example
 ├── package.json
-└── PROJECT_DOCUMENTATION.md       # Project report specification
+├── README.md
+└── ...
 ```
 
----
-
-## Technology Stack
-
-- **Frontend:** HTML5, CSS3, Vanilla ES6+ JavaScript Modules, Custom SVG Charts
-- **Backend:** Node.js `v22+` (ESM), Express.js `^4.21.2`, `jsonwebtoken`, `bcryptjs`, `cors`, `dotenv`
-- **Database:** Built-in SQLite (`node:sqlite` `DatabaseSync`) + PostgreSQL/Supabase SQL schema
-- **Presentation:** `pptxgenjs`
+*Note: The structure above highlights the main application layers and modules.*
 
 ---
 
-## Getting Started
+## ⚙️ Installation & Setup
 
 ### Prerequisites
 
-- **Node.js v22.0+** (required for built-in `node:sqlite`)
-- **npm**
+- Node.js v22 or later
+- npm
+- Web browser
 
-### Installation & Launch
+### Step 1: Clone the Repository
 
 ```bash
-git clone https://github.com/2300032353/Smart_Campus.git
-cd Smart_Campus
+git clone YOUR_GITHUB_REPOSITORY_URL
+```
+
+### Step 2: Navigate to the Project
+
+```bash
+cd Smart-Campus
+```
+
+### Step 3: Install Dependencies
+
+```bash
 npm install
+```
+
+### Step 4: Start the Application
+
+```bash
 npm start
 ```
 
-Open **`http://localhost:3000`** in your browser.
+### Step 5: Open in Browser
 
-### Available npm Scripts
-
-| Command | Description |
-| :--- | :--- |
-| `npm start` | Starts the Express web server on port `3000` (auto-seeds DB if empty). |
-| `npm run dev` | Starts the server with `node --watch` for automatic reload on edits. |
-| `npm run cli` | Launches the interactive terminal CLI interface. |
-| `npm run seed` | Force-reseeds the SQLite database with the default sample dataset. |
-| `npm test` | Runs the 11-step end-to-end API, DB, ML & AI verification suite. |
-| `npm run ppt` | Regenerates `Smart_Campus_AI_ML_Presentation.pptx` (12 slides). |
-
----
-
-## Environment Configuration
-
-Copy `.env.example` to `.env` and customize as needed:
-
-```env
-PORT=3000
-JWT_SECRET=change-this-secret-in-production
-DB_PATH=./data/smart_campus.db
-
-# Optional live LLM keys (AI Copilot works offline via ML-grounded fallback without keys)
-GEMINI_API_KEY=
-OPENAI_API_KEY=
-ANTHROPIC_API_KEY=
+```text
+http://localhost:3000
 ```
 
-You can also enter a Gemini, OpenAI, or Claude API key directly in the **AI Campus Copilot** panel inside the web UI.
+---
+
+## 🔐 Demo Login Credentials
+
+All demo accounts use the following password:
+
+**Password:** `campus123`
+
+| Role | Email |
+|---|---|
+| Admin | admin@smartcampus.edu |
+| Faculty | vikram.menon@smartcampus.edu |
+| Student | aarav.sharma@smartcampus.edu |
 
 ---
 
-## Demo Accounts
+## 🤖 Configure Generative AI (Optional)
 
-All seeded demo accounts use the password **`campus123`** (or use the one-click login buttons on the Sign In screen):
+The application supports external LLM providers.
 
-| Role | Email | Password |
-| :--- | :--- | :--- |
-| **Admin** | `admin@smartcampus.edu` | `campus123` |
-| **Faculty** | `vikram.menon@smartcampus.edu` | `campus123` |
-| **Student** | `aarav.sharma@smartcampus.edu` | `campus123` |
+To enable live AI responses:
 
----
+1. Copy `.env.example` to `.env`.
+2. Add your API key.
 
-## REST API Reference
+Example:
 
-| Category | Endpoints |
-| :--- | :--- |
-| **Health & Auth** | `GET /api/health`, `POST /api/auth/login`, `GET /api/auth/me` |
-| **Dashboard & ML** | `GET /api/dashboard`, `GET /api/ml/overview`, `POST /api/ml/simulate`, `GET /api/ml/recommendations/:studentId` |
-| **Students & Staff** | `GET /api/students`, `GET /api/students/:id`, `POST /api/students`, `PUT /api/students/:id`, `DELETE /api/students/:id`, `GET /api/staff`, `POST /api/staff` |
-| **Courses & Attendance** | `GET /api/courses`, `POST /api/courses`, `GET /api/courses/:id/students`, `POST /api/enrollments`, `GET /api/attendance`, `POST /api/attendance/mark`, `POST /api/attendance/checkin` |
-| **Exams & Results** | `GET /api/exams`, `POST /api/exams`, `GET /api/results`, `POST /api/results` |
-| **Resources & Bookings** | `GET /api/resources`, `POST /api/resources`, `POST /api/bookings` |
-| **Orders & Payments** | `GET /api/orders`, `POST /api/orders`, `PATCH /api/orders/:id/status` |
-| **Reports & AI** | `GET /api/reports/:type`, `POST /api/ai/chat`, `GET /api/notifications`, `POST /api/notifications`, `PATCH /api/notifications/:id/read` |
+```env
+GEMINI_API_KEY=your_gemini_api_key
+```
+
+3. Restart the application.
+
+You can also configure an API key directly through the **AI Campus Copilot** panel in the application.
+
+**Note:** External API configuration is optional. The built-in ML-grounded fallback engine is available without an external API key.
+
+Never commit your `.env` file or expose API keys in your GitHub repository.
 
 ---
 
-## Verification & Presentation Generation
+## 🧪 Testing & Verification
 
-Run the automated test suite (`tests/verify.js`) against an isolated temporary SQLite database:
+Run automated tests:
 
 ```bash
 npm test
 ```
 
-The test suite verifies HTML delivery, health status, JWT RBAC, trained ML metrics, student CRUD, bulk attendance & risk alerts, auto-grading, facility bookings, What-If simulations, Cosine recommendations, AI Copilot responses, Campus Orders & Payments, Student Self Check-In, and Reports generation.
+Regenerate the PowerPoint presentation:
+
+```bash
+npm run ppt
+```
 
 ---
 
-## Scope & Future Enhancements
+## 🔮 Future Enhancements
 
-- **Excluded by Scope:** Hardware IoT devices, RFID/biometric scanners, physical campus security/CCTV systems, and multi-campus federation.
-- **Future Enhancements:** Cloud deployment with Supabase PostgreSQL (`src/db/supabase_schema.sql`), Progressive Web App (PWA) push notifications, institutional SSO/OAuth2, and integration with hostel/library systems.
+- Streamlit-based analytics and reporting interface.
+- Advanced student performance analytics.
+- Personalized AI-powered learning paths.
+- Real-time academic notifications.
+- Enhanced predictive analytics.
+- Integration with additional campus services.
+
+---
+
+## 🎯 Project Objective
+
+The main objective of Smart Campus is to transform traditional campus management into an intelligent, data-driven ecosystem.
+
+By combining full-stack development, machine learning, statistical analysis, and Generative AI, the platform aims to:
+
+- Improve academic monitoring.
+- Identify students who may need academic support.
+- Support data-driven decision-making.
+- Provide personalized learning recommendations.
+- Simplify campus information access through AI.
+
+---
+
+## 👩‍💻 Project Information
+
+**Project Name:** Smart Campus – AI & ML Powered Campus Management Platform
+
+**Project Domain:** Full-Stack Development | Artificial Intelligence | Machine Learning
+
+**Core Concepts:** Layered Architecture, Predictive Analytics, Recommendation Systems, Anomaly Detection, Generative AI.
+
+---
+
+⭐ If you find this project interesting, consider giving the repository a star!
+
+**Built with a vision to make campus management smarter through AI and Machine Learning.**
