@@ -6,7 +6,9 @@ import { DatabaseSync } from 'node:sqlite';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DEFAULT_DB_DIR = path.resolve(__dirname, '../../data');
-const DEFAULT_DB_PATH = path.join(DEFAULT_DB_DIR, 'smart_campus.db');
+const DEFAULT_DB_PATH = process.env.VERCEL
+  ? '/tmp/smart_campus.db'
+  : path.join(DEFAULT_DB_DIR, 'smart_campus.db');
 
 let dbInstance = null;
 

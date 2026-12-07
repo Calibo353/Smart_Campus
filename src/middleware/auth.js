@@ -1,6 +1,14 @@
+import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 
-export const JWT_SECRET = process.env.JWT_SECRET || 'smart-campus-dev-secret-change-in-prod';
+const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production';
+if (isProd && !process.env.JWT_SECRET) {
+  console.warn('[SECURITY] JWT_SECRET is not set in production. Using an ephemeral runtime secret; set JWT_SECRET in your environment variables.');
+}
+
+export const JWT_SECRET =
+  process.env.JWT_SECRET ||
+  (isProd ? crypto.randomBytes(32).toString('hex') : 'smart-campus-dev-secret-change-in-prod');
 
 export function signToken(user) {
   return jwt.sign(

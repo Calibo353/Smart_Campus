@@ -1,0 +1,11 @@
+.git
+.venv
+.idea
+.vscode
+data
+tests
+scripts
+Smart_Campus_AI_ML_Presentation.pptx
+main.py
+.env
+*.log
