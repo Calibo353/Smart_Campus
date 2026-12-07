@@ -3,6 +3,8 @@ import { renderDeptBarChart, renderRiskDonut, renderTrendLineChart } from './cha
 
 const state = {
   session: getStoredSession(),
+  authMode: 'login',
+  registerRole: 'student',
   tab: 'dashboard',
   dashboard: null,
   courses: [],
@@ -143,18 +145,81 @@ async function handleLogin(email, password) {
   }
 }
 
+async function handleRegister(payload) {
+  const errEl = document.getElementById('login-error');
+  if (errEl) {
+    errEl.style.display = 'none';
+    errEl.textContent = '';
+  }
+  if (payload.password !== payload.confirmPassword) {
+    const msg = 'Passwords do not match';
+    if (errEl) {
+      errEl.textContent = msg;
+      errEl.style.display = 'block';
+    }
+    toast(msg, 'error');
+    return;
+  }
+  try {
+    const res = await apiRequest('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    setStoredSession(res.token, res.user);
+    state.session = { token: res.token, user: res.user };
+    state.authMode = 'login';
+    state.tab = 'dashboard';
+    toast(`Account created! Welcome, ${res.user.name}`);
+    await loadAllData();
+  } catch (err) {
+    if (errEl) {
+      errEl.textContent = err.message;
+      errEl.style.display = 'block';
+    }
+    toast(err.message, 'error');
+  }
+}
+
 function renderAuth() {
+  const isRegister = state.authMode === 'register';
+  const isStudentReg = state.registerRole === 'student';
+
   appEl.innerHTML = `
-    <div class="auth-shell">
-      <section class="auth-hero">
-        <div>
-          <div class="brand-pill">Smart Campus · AI &amp; ML Edition</div>
-          <h1>Intelligent Campus Operations, Predictive Analytics &amp; AI Copilot</h1>
+    <div class="site-page">
+      <header class="site-nav">
+        <div class="site-nav-inner">
+          <a href="#top" class="site-brand">
+            <div class="logo-badge">SC</div>
+            <div>
+              <strong>Smart Campus</strong>
+              <small>AI &amp; ML Campus Platform</small>
+            </div>
+          </a>
+          <nav class="site-links">
+            <a href="#features">Modules</a>
+            <a href="#ml-suite">ML &amp; AI</a>
+            <a href="#auth-panel">Portal Access</a>
+          </nav>
+          <div class="site-nav-actions">
+            <button type="button" class="btn btn-outline btn-sm" data-auth-mode="login">Sign In</button>
+            <button type="button" class="btn btn-primary btn-sm" data-auth-mode="register">Create Account</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="auth-shell" id="top">
+        <section class="auth-hero">
+          <div class="brand-pill">Smart Campus · AI &amp; ML University Platform</div>
+          <h1>Intelligent Campus Operations, <span class="hero-gradient-text">Predictive Analytics</span> &amp; AI Copilot</h1>
           <p>
-            A full-stack layered platform combining relational student management, attendance tracking,
-            resource booking, gamified XP engagement, trained Machine Learning predictors, and Gemini-ready AI workflows.
+            A full-stack digital campus platform uniting student records, real-time attendance tracking,
+            auto-graded exams, smart facility bookings, campus store orders &amp; payments, and 4 live Machine Learning models.
           </p>
-          <div class="hero-feature-grid">
+          <div class="hero-cta-row">
+            <button type="button" class="btn btn-primary" data-auth-mode="register">Get Started — Create Account</button>
+            <button type="button" class="btn btn-outline" data-demo="admin@smartcampus.edu">Launch Live Admin Demo</button>
+          </div>
+          <div class="hero-feature-grid" id="ml-suite">
             <div class="hero-feature">
               <strong>4 Trained ML Models</strong>
               <span>Logistic Regression Risk, Linear Regression Forecast, Cosine Recommender &amp; Z-Score Anomalies</span>
@@ -164,53 +229,210 @@ function renderAuth() {
               <span>Google Gemini, Claude &amp; ChatGPT ready + Live ML-Grounded Fallback Engine</span>
             </div>
             <div class="hero-feature">
-              <strong>Layered Backend + SQLite</strong>
-              <span>Controller → Service → DAO → Relational SQLite (with Supabase SQL schema)</span>
+              <strong>Orders, Bookings &amp; Payments</strong>
+              <span>Smart lab reservations, campus store orders, UPI/Card receipts &amp; CSV/PDF Reports</span>
             </div>
             <div class="hero-feature">
               <strong>Role-Based Portals</strong>
               <span>Dedicated Admin, Faculty &amp; Student workflows with Gamified XP</span>
             </div>
           </div>
-        </div>
-        <div class="muted" style="color:#94a3b8;font-size:0.84rem;">
-          Default password for seeded demo accounts: <code style="color:#fff;">campus123</code>
-        </div>
-      </section>
-      <section class="auth-card-wrap">
-        <div class="auth-card">
-          <h2>Sign In to Smart Campus</h2>
-          <p class="muted">Enter credentials or use a one-click role demo account below.</p>
-          <div id="login-error" style="display:none;margin-bottom:14px;padding:10px 12px;border-radius:8px;background:var(--danger-soft);color:var(--danger);border:1px solid #fecaca;font-size:0.86rem;"></div>
-          <form id="login-form">
-            <div class="form-group">
-              <label>Campus Email</label>
-              <input class="input" type="email" name="email" placeholder="admin@smartcampus.edu" required />
-            </div>
-            <div class="form-group">
-              <label>Password</label>
-              <input class="input" type="password" name="password" placeholder="campus123" required />
-            </div>
-            <button class="btn btn-primary" style="width:100%;" type="submit">Sign In</button>
-          </form>
+          <div class="muted" style="font-size:0.84rem;">
+            Seeded demo password: <code>campus123</code>
+          </div>
+        </section>
 
-          <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);">
-            <div class="muted" style="font-size:0.8rem;margin-bottom:8px;">One-Click Demo Access:</div>
-            <div class="demo-login-grid">
-              <button class="btn btn-outline btn-sm" data-demo="admin@smartcampus.edu">Admin</button>
-              <button class="btn btn-outline btn-sm" data-demo="vikram.menon@smartcampus.edu">Faculty</button>
-              <button class="btn btn-outline btn-sm" data-demo="aarav.sharma@smartcampus.edu">Student</button>
+        <section class="auth-card-wrap" id="auth-panel">
+          <div class="auth-card">
+          <div class="auth-tabs">
+            <button type="button" class="auth-tab ${!isRegister ? 'active' : ''}" data-auth-mode="login">Sign In</button>
+            <button type="button" class="auth-tab ${isRegister ? 'active' : ''}" data-auth-mode="register">Create Account</button>
+          </div>
+          <h2>${isRegister ? 'Create Smart Campus Account' : 'Sign In to Smart Campus'}</h2>
+          <p class="muted">${isRegister ? 'Register a new Student or Faculty account to get started.' : 'Enter credentials or use a one-click role demo account below.'}</p>
+          <div id="login-error" style="display:none;margin-bottom:14px;padding:10px 12px;border-radius:8px;background:var(--danger-soft);color:var(--danger);border:1px solid #fecaca;font-size:0.86rem;"></div>
+          ${
+            !isRegister
+              ? `
+            <form id="login-form">
+              <div class="form-group">
+                <label>Campus Email</label>
+                <input class="input" type="email" name="email" placeholder="admin@smartcampus.edu" required />
+              </div>
+              <div class="form-group">
+                <label>Password</label>
+                <input class="input" type="password" name="password" placeholder="campus123" required />
+              </div>
+              <button class="btn btn-primary" style="width:100%;" type="submit">Sign In</button>
+            </form>
+
+            <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);">
+              <div class="muted" style="font-size:0.8rem;margin-bottom:8px;">One-Click Demo Access:</div>
+              <div class="demo-login-grid">
+                <button class="btn btn-outline btn-sm" data-demo="admin@smartcampus.edu">Admin</button>
+                <button class="btn btn-outline btn-sm" data-demo="vikram.menon@smartcampus.edu">Faculty</button>
+                <button class="btn btn-outline btn-sm" data-demo="aarav.sharma@smartcampus.edu">Student</button>
+              </div>
             </div>
+          `
+              : `
+            <form id="register-form">
+              <div class="form-group">
+                <label>Account Role</label>
+                <select name="role" id="reg-role-select">
+                  <option value="student" ${isStudentReg ? 'selected' : ''}>Student</option>
+                  <option value="faculty" ${!isStudentReg ? 'selected' : ''}>Faculty</option>
+                </select>
+              </div>
+              <div class="grid-2" style="margin-bottom:0;">
+                <div class="form-group">
+                  <label>First Name</label>
+                  <input class="input" name="firstName" placeholder="Ananya" required />
+                </div>
+                <div class="form-group">
+                  <label>Last Name</label>
+                  <input class="input" name="lastName" placeholder="Verma" required />
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Campus Email</label>
+                <input class="input" type="email" name="email" placeholder="you@smartcampus.edu" required />
+              </div>
+              <div class="grid-2" style="margin-bottom:0;">
+                <div class="form-group">
+                  <label>Department</label>
+                  <select name="department">
+                    <option value="CSE">CSE</option>
+                    <option value="AI & DS">AI &amp; DS</option>
+                    <option value="ECE">ECE</option>
+                    <option value="IT">IT</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Phone (Optional)</label>
+                  <input class="input" name="phone" placeholder="+91-98..." />
+                </div>
+              </div>
+              ${
+                isStudentReg
+                  ? `
+                <div class="grid-2" style="margin-bottom:0;">
+                  <div class="form-group">
+                    <label>Roll Number</label>
+                    <input class="input" name="rollNumber" placeholder="26CSE101" required />
+                  </div>
+                  <div class="form-group">
+                    <label>Year</label>
+                    <select name="year">
+                      <option value="1">Year 1</option>
+                      <option value="2">Year 2</option>
+                      <option value="3" selected>Year 3</option>
+                      <option value="4">Year 4</option>
+                    </select>
+                  </div>
+                </div>
+              `
+                  : `
+                <div class="form-group">
+                  <label>Designation</label>
+                  <input class="input" name="designation" value="Assistant Professor" placeholder="Associate Professor" required />
+                </div>
+              `
+              }
+              <div class="grid-2" style="margin-bottom:0;">
+                <div class="form-group">
+                  <label>Password (min 6)</label>
+                  <input class="input" type="password" name="password" minlength="6" placeholder="••••••" required />
+                </div>
+                <div class="form-group">
+                  <label>Confirm Password</label>
+                  <input class="input" type="password" name="confirmPassword" minlength="6" placeholder="••••••" required />
+                </div>
+              </div>
+              <button class="btn btn-primary" style="width:100%;" type="submit">Create Account</button>
+            </form>
+          `
+          }
+          </div>
+        </section>
+      </div>
+
+      <section class="site-section" id="features">
+        <div class="stats-strip">
+          <div class="stat-tile"><strong>4</strong><span>Trained ML Engines</span></div>
+          <div class="stat-tile"><strong>11</strong><span>Interactive Campus Modules</span></div>
+          <div class="stat-tile"><strong>3</strong><span>Role-Based Portals</span></div>
+          <div class="stat-tile"><strong>14</strong><span>Relational Database Tables</span></div>
+        </div>
+
+        <div class="section-head">
+          <h2>Everything Your Smart Campus Needs</h2>
+          <p>Built on a clean Controller → Service → DAO → Database architecture for real-time academic tracking and campus operations.</p>
+        </div>
+
+        <div class="showcase-grid">
+          <div class="showcase-card">
+            <span class="badge badge-info">Academics</span>
+            <h3>Attendance &amp; Self Check-In</h3>
+            <p>Faculty bulk marking plus one-click student check-in (+10 XP) with automatic ML high-risk notifications.</p>
+          </div>
+          <div class="showcase-card">
+            <span class="badge badge-success">Assessments</span>
+            <h3>Exams &amp; Auto-Grading</h3>
+            <p>Schedule assessments, record marks, compute letter grades (O–F) automatically, and forecast upcoming scores.</p>
+          </div>
+          <div class="showcase-card">
+            <span class="badge badge-ai">Commerce</span>
+            <h3>Bookings, Orders &amp; Payments</h3>
+            <p>Reserve smart labs and order lab kits, canteen meals, and prints with UPI/Wallet/Card and TXN-SC receipts.</p>
+          </div>
+          <div class="showcase-card">
+            <span class="badge badge-info">Predictions</span>
+            <h3>Interactive ML What-If Lab</h3>
+            <p>Test how attendance, recent trend, and XP changes impact predicted grades and dropout risk in real time.</p>
+          </div>
+          <div class="showcase-card">
+            <span class="badge badge-ai">Generative AI</span>
+            <h3>Multi-LLM Campus Copilot</h3>
+            <p>Generate study plans, risk diagnostics, and alert drafts using Gemini, ChatGPT, Claude, or offline ML AI.</p>
+          </div>
+          <div class="showcase-card">
+            <span class="badge badge-warning">Administration</span>
+            <h3>Reports &amp; Notifications Center</h3>
+            <p>Export CSV or printable PDF reports for attendance, grades, ML risks, and payments alongside targeted alerts.</p>
           </div>
         </div>
       </section>
+
+      <footer class="site-footer">
+        Smart Campus · AI &amp; ML Campus Management Website · Sign in above or create a Student/Faculty account to explore all modules.
+      </footer>
     </div>
   `;
 
-  document.getElementById('login-form').addEventListener('submit', (e) => {
+  document.querySelectorAll('[data-auth-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.authMode = btn.dataset.authMode;
+      renderAuth();
+      document.getElementById('auth-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  });
+
+  document.getElementById('reg-role-select')?.addEventListener('change', (e) => {
+    state.registerRole = e.target.value;
+    renderAuth();
+  });
+
+  document.getElementById('login-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
     handleLogin(fd.get('email'), fd.get('password'));
+  });
+
+  document.getElementById('register-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const payload = Object.fromEntries(new FormData(e.target).entries());
+    handleRegister(payload);
   });
 
   document.querySelectorAll('[data-demo]').forEach((btn) => {

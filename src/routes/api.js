@@ -31,6 +31,15 @@ router.post('/auth/login', (req, res, next) => {
   }
 });
 
+router.post('/auth/register', (req, res, next) => {
+  try {
+    const session = authService.register(req.body);
+    res.status(201).json(session);
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.get('/auth/me', requireAuth, (req, res) => {
   res.json({ user: authService.getUserProfile(req.user) });
 });

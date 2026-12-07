@@ -54,6 +54,10 @@ export const studentDao = {
     return row ? this.findById(row.student_id) : null;
   },
 
+  findByRollNumber(rollNumber) {
+    return getDb().prepare('SELECT student_id FROM students WHERE LOWER(roll_number) = LOWER(?)').get(rollNumber);
+  },
+
   create({ userId, firstName, lastName, email, phone, department, year, rollNumber }) {
     const res = getDb()
       .prepare(
