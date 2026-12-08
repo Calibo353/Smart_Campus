@@ -168,6 +168,7 @@ export const analyticsService = {
     const courses = courseDao.findByStudent(student.student_id);
     const results = examDao.findResults({ studentId: student.student_id });
     const resources = resourceDao.findAll();
+    const anomaly = pipeline.anomalies.find((a) => a.student_id === student.student_id) || null;
 
     return {
       student,
@@ -176,7 +177,8 @@ export const analyticsService = {
         courses,
         results,
         resources,
-        riskPrediction: student.ml
+        riskPrediction: student.ml,
+        anomaly
       })
     };
   }

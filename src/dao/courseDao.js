@@ -32,6 +32,10 @@ export const courseDao = {
         SELECT c.*,
           e.enrolled_on,
           st.first_name || ' ' || st.last_name AS faculty_name,
+          (SELECT COUNT(*) FROM attendance a WHERE a.student_id = e.student_id AND a.course_id = c.course_id) AS sessions_conducted,
+          COALESCE((SELECT SUM(CASE WHEN a.status = 'Present' THEN 1 ELSE 0 END) FROM attendance a WHERE a.student_id = e.student_id AND a.course_id = c.course_id), 0) AS sessions_present,
+          COALESCE((SELECT SUM(CASE WHEN a.status = 'Late' THEN 1 ELSE 0 END) FROM attendance a WHERE a.student_id = e.student_id AND a.course_id = c.course_id), 0) AS sessions_late,
+          COALESCE((SELECT SUM(CASE WHEN a.status = 'Absent' THEN 1 ELSE 0 END) FROM attendance a WHERE a.student_id = e.student_id AND a.course_id = c.course_id), 0) AS sessions_absent,
           COALESCE((
             SELECT ROUND(100.0 * SUM(CASE WHEN a.status = 'Present' THEN 1 WHEN a.status = 'Late' THEN 0.5 ELSE 0 END) / NULLIF(COUNT(*), 0), 1)
             FROM attendance a WHERE a.student_id = e.student_id AND a.course_id = c.course_id

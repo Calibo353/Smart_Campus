@@ -145,14 +145,34 @@ try {
   assert.ok(recs.data.recommendedResources.length > 0);
   assert.ok(recs.data.gamifiedQuests.length > 0);
 
-  console.log('9. Testing AI Campus Copilot...');
-  const aiStudy = await req('/api/ai/chat', {
+  console.log('9. Testing AI Campus Copilot across high, average, and high-risk students...');
+  const aiStudyHigh = await req('/api/ai/chat', {
     method: 'POST',
-    token: studentToken,
-    body: { prompt: 'Generate a personalized study plan for me' }
+    token: adminToken,
+    body: { studentId: 2, prompt: 'Generate a personalized study plan' } // Diya Patel (High performer)
   });
-  assert.equal(aiStudy.status, 200);
-  assert.ok(aiStudy.data.reply.includes('Personalized AI Study'));
+  assert.equal(aiStudyHigh.status, 200);
+  assert.ok(aiStudyHigh.data.reply.includes('Personalized AI Study'));
+  assert.ok(aiStudyHigh.data.reply.includes('currently strong'));
+  assert.ok(!aiStudyHigh.data.reply.includes('consecutive'));
+
+  const aiStudyAvg = await req('/api/ai/chat', {
+    method: 'POST',
+    token: adminToken,
+    body: { studentId: 9, prompt: 'Generate a personalized study plan' } // Siddharth Gupta (Average)
+  });
+  assert.equal(aiStudyAvg.status, 200);
+  assert.ok(aiStudyAvg.data.reply.includes('solid base'));
+
+  const aiStudyRisk = await req('/api/ai/chat', {
+    method: 'POST',
+    token: adminToken,
+    body: { studentId: 3, prompt: 'Generate a personalized study plan' } // Rohan Verma (High risk)
+  });
+  assert.equal(aiStudyRisk.status, 200);
+  assert.ok(aiStudyRisk.data.reply.includes('high-support zone'));
+  assert.ok(aiStudyRisk.data.reply.includes('classes'));
+  assert.notEqual(aiStudyHigh.data.reply, aiStudyRisk.data.reply);
 
   const aiRisk = await req('/api/ai/chat', {
     method: 'POST',
